@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stimmung · Film</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>* { box-sizing: border-box; margin: 0; padding: 0; } html, body { background: #080808; min-height: 100vh; }</style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+const MOODS = [
+  { id: "dread",     label: "Dread",     sub: "slow rot beneath the surface",     gradient: "linear-gradient(135deg, #1a0000 0%, #3d0000 50%, #0a0a0a 100%)", accent: "#8b0000" },
+  { id: "tender",    label: "Tender",    sub: "love in its most exposed form",     gradient: "linear-gradient(135deg, #2a1a0a 0%, #5c3a1e 50%, #1a0f05 100%)", accent: "#c8832a" },
+  { id: "nocturnal", label: "Nocturnal", sub: "cities that never sleep right",     gradient: "linear-gradient(135deg, #050a1a 0%, #0d1f3c 50%, #1a2a0a 100%)", accent: "#4a90d9" },
+  { id: "glacial",   label: "Glacial",   sub: "cold that gets inside things",      gradient: "linear-gradient(135deg, #0a0f1a 0%, #1a2535 50%, #0d1520 100%)", accent: "#a0c4d8" },
+  { id: "fevered",   label: "Fevered",   sub: "reality losing its grip",           gradient: "linear-gradient(135deg, #1a0a00 0%, #4a1500 50%, #2a0800 100%)", accent: "#e05a00" },
+  { id: "dissolute", label: "Dissolute", sub: "pleasure as self-erasure",          gradient: "linear-gradient(135deg, #0f0a1a 0%, #251535 50%, #0a0510 100%)", accent: "#9b4dca" },
+  { id: "paranoid",  label: "Paranoid",  sub: "the watched and the watching",      gradient: "linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #050505 100%)", accent: "#d4d4d4" },
+  { id: "elegiac",   label: "Elegiac",   sub: "grief as a form of memory",         gradient: "linear-gradient(135deg, #12101a 0%, #2a2035 50%, #0f0d15 100%)", accent: "#8a7fa0" },
+  { id: "pastoral",  label: "Pastoral",  sub: "nature with something wrong in it", gradient: "linear-gradient(135deg, #0a1205 0%, #1a2810 50%, #080e04 100%)", accent: "#6a9a4a" },
+  { id: "languid",   label: "Languid",   sub: "time stretched past comfort",       gradient: "linear-gradient(135deg, #1a1505 0%, #352d10 50%, #100e03 100%)", accent: "#c8a832" },
+  { id: "volatile",  label: "Volatile",  sub: "violence just under the skin",      gradient: "linear-gradient(135deg, #1a0505 0%, #2a0a0a 50%, #3d0000 100%)", accent: "#ff2a2a" },
+  { id: "fractured", label: "Fractured", sub: "self as unreliable narrator",       gradient: "linear-gradient(135deg, #050a0f 0%, #0f1f2a 60%, #1a0f05 100%)", accent: "#4ac8c8" },
+];
+
+const SCORES = {
+  "Mulholland Drive":              { imdb: 7.9, lb: 4.4 },
+  "Possession":                    { imdb: 7.8, lb: 4.2 },
+  "Man with a Movie Camera":       { imdb: 8.4, lb: 4.2 },
+  "Badlands":                      { imdb: 7.7, lb: 4.0 },
+  "The Passenger":                 { imdb: 7.8, lb: 4.0 },
+  "Stalker":                       { imdb: 8.1, lb: 4.3 },
+  "In the Mood for Love":          { imdb: 8.1, lb: 4.3 },
+  "Blue Velvet":                   { imdb: 7.8, lb: 4.1 },
+  "Lost Highway":                  { imdb: 7.5, lb: 3.9 },
+  "Persona":                       { imdb: 8.1, lb: 4.3 },
+  "The Piano":                     { imdb: 7.5, lb: 3.8 },
+  "Caché":                         { imdb: 7.9, lb: 3.9 },
+  "Mouchette":                     { imdb: 7.8, lb: 4.0 },
+  "Tropical Malady":               { imdb: 7.5, lb: 4.0 },
+  "The Shout":                     { imdb: 6.9, lb: 3.6 },
+  "Fat City":                      { imdb: 7.7, lb: 3.9 },
+  "Possession of Joel Delaney":    { imdb: 6.3, lb: 3.1 },
+  "Night Moves":                   { imdb: 6.8, lb: 3.6 },
+  "Double Indemnity":              { imdb: 8.3, lb: 4.3 },
+  "The Maltese Falcon":            { imdb: 8.0, lb: 4.1 },
+  "Sunset Boulevard":              { imdb: 8.4, lb: 4.4 },
+  "Laura":                         { imdb: 7.9, lb: 4.0 },
+  "The Third Man":                 { imdb: 8.1, lb: 4.3 },
+  "Out of the Past":               { imdb: 8.0, lb: 4.1 },
+  "The Asphalt Jungle":            { imdb: 8.0, lb: 4.1 },
+  "Touch of Evil":                 { imdb: 8.0, lb: 4.1 },
+  "In a Lonely Place":             { imdb: 7.9, lb: 4.1 },
+  "Chinatown":                     { imdb: 8.2, lb: 4.4 },
+  "Breathless":                    { imdb: 7.9, lb: 4.1 },
+  "The 400 Blows":                 { imdb: 8.1, lb: 4.3 },
+  "Hiroshima Mon Amour":           { imdb: 7.9, lb: 4.1 },
+  "Jules and Jim":                 { imdb: 7.9, lb: 4.0 },
+  "Contempt":                      { imdb: 7.9, lb: 4.0 },
+  "Cleo from 5 to 7":              { imdb: 7.9, lb: 4.1 },
+  "Shoot the Piano Player":        { imdb: 7.5, lb: 3.8 },
+  "Band of Outsiders":             { imdb: 7.7, lb: 4.0 },
+  "My Life to Live":               { imdb: 7.9, lb: 4.1 },
+  "The Umbrellas of Cherbourg":    { imdb: 7.8, lb: 4.1 },
+  "Le Samouraï":                   { imdb: 8.1, lb: 4.3 },
+  "Purple Noon":                   { imdb: 7.7, lb: 4.0 },
+  "The Talented Mr. Ripley":       { imdb: 7.4, lb: 3.7 },
+  "The Good, the Bad and the Ugly": { imdb: 8.8, lb: 4.5 },
+  "Once Upon a Time in the West":  { imdb: 8.5, lb: 4.4 },
+  "For a Few Dollars More":        { imdb: 8.2, lb: 4.2 },
+  "A Fistful of Dollars":          { imdb: 8.0, lb: 4.0 },
+  "Django":                        { imdb: 7.7, lb: 3.9 },
+  "The Great Silence":             { imdb: 7.9, lb: 4.1 },
+  "Death Rides a Horse":           { imdb: 7.3, lb: 3.7 },
+  "The Big Gundown":               { imdb: 7.3, lb: 3.7 },
+};
+
+const FILMS = [
+  {
+    title: "Mulholland Drive", year: 2001, director: "David Lynch",
+    moods: ["fractured","nocturnal","dissolute","fevered"],
+    note: "Identity unravels like a film reel coming loose — two women, one city, neither real.",
+    summary: "A wide-eyed actress arrives in Los Angeles and befriends an amnesiac woman hiding in her aunt's apartment. What begins as a sun-bleached Hollywood mystery gradually inverts itself, peeling back into something darker and more interior — a dream logic of guilt, desire, and failed ambition. Lynch's most emotionally devastating film, built from the inside out.",
+    letterboxd: "https://letterboxd.com/film/mulholland-drive/",
+    imdb: "https://www.imdb.com/title/tt0166924/",
+    poster: { bg: "linear-gradient(160deg,#05091a 0%,#1a0535 55%,#2a1505 100%)", accent: "#9b4dca", lines: ["MULHOLLAND","DRIVE"] },
+  },
+  {
+    title: "Possession", year: 1981, director: "Andrzej Żuławski",
+    moods: ["volatile","fevered","fractured","dread"],
+    note: "A marriage collapses into something biological. Adjani is a force of nature in the worst possible way.",
+    summary: "A spy returns from a mission to find his wife withdrawing from their marriage in increasingly violent and inexplicable ways. Shot in divided Berlin with the intensity of a fever dream, Żuławski turns domestic breakdown into body horror. Isabelle Adjani's performance — especially in the subway sequence — remains one of the most extreme physical and emotional acts ever committed to film.",
+    letterboxd: "https://letterboxd.com/film/possession/",
+    imdb: "https://www.imdb.com/title/tt0083590/",
+    poster: { bg: "linear-gradient(160deg,#1a0000 0%,#3d0000 60%,#0a0505 100%)", accent: "#cc2200", lines: ["POSSES","SION"] },
+  },
+  {
+    title: "Man with a Movie Camera", year: 1929, director: "Dziga Vertov",
+    moods: ["fractured","languid","paranoid"],
+    note: "The city as organism, the camera as confession. Documentary that deconstructs itself mid-breath.",
+    summary: "A single day in a Soviet city — Moscow, Kyiv, Odessa — assembled from thousands of shots into a kinetic argument about what cinema can be. Vertov films the act of filming, edits the act of editing, and makes the whole apparatus visible. Nearly a century old, it still moves faster and thinks harder than most films made since.",
+    letterboxd: "https://letterboxd.com/film/man-with-a-movie-camera/",
+    imdb: "https://www.imdb.com/title/tt0019760/",
+    poster: { bg: "linear-gradient(160deg,#0a0a0a 0%,#1a1a0f 60%,#050505 100%)", accent: "#d4c88a", lines: ["MAN WITH","A MOVIE","CAMERA"] },
+  },
+
+  {
+    title: "Badlands", year: 1973, director: "Terrence Malick",
+    moods: ["pastoral","volatile","languid","dissolute"],
+    note: "Murder across the American heartland, rendered with terrifying innocence.",
+    summary: "A 15-year-old girl and her 25-year-old boyfriend go on a killing spree across the American Midwest. Malick's debut frames the violence through Holly's detached, dreamy voiceover — she narrates their crimes as though recounting a romance. The result is both gorgeous and deeply unsettling: a road movie about how mythology can make monsters legible.",
+    letterboxd: "https://letterboxd.com/film/badlands/",
+    imdb: "https://www.imdb.com/title/tt0069762/",
+    poster: { bg: "linear-gradient(160deg,#1a1005 0%,#352010 55%,#0a0800 100%)", accent: "#c8823a", lines: ["BAD","LANDS"] },
+  },
+  {
+    title: "The Passenger", year: 1975, director: "Michelangelo Antonioni",
+    moods: ["elegiac","languid","paranoid","glacial"],
+    note: "A man steals a dead man's identity and walks quietly toward his own death.",
+    summary: "A disillusioned journalist finds a dead acquaintance in a hotel room and assumes his identity, inheriting his appointments, his contacts — and his fate. Antonioni follows Jack Nicholson through North Africa and Europe with a patience that feels almost geological. The film's famous final shot, a seven-minute unbroken take, is one of cinema's great formal statements on endings.",
+    letterboxd: "https://letterboxd.com/film/the-passenger/",
+    imdb: "https://www.imdb.com/title/tt0073580/",
+    poster: { bg: "linear-gradient(160deg,#0f0d15 0%,#2a2035 55%,#0a0a0f 100%)", accent: "#8a7fa0", lines: ["THE","PASSENGER"] },
+  },
+  {
+    title: "Stalker", year: 1979, director: "Andrei Tarkovsky",
+    moods: ["pastoral","dread","elegiac","paranoid"],
+    note: "A guide leads men through a forbidden zone. Faith and despair share the same landscape.",
+    summary: "A guide — the Stalker — leads two men, a Writer and a Professor, through the Zone: a mysterious restricted area where the laws of physics are unreliable and at the centre of which sits a Room that supposedly grants one's deepest wish. Tarkovsky's film moves at the speed of doubt. It is a film about faith, about the need to believe in something, made by a man who was not sure he did.",
+    letterboxd: "https://letterboxd.com/film/stalker/",
+    imdb: "https://www.imdb.com/title/tt0079944/",
+    poster: { bg: "linear-gradient(160deg,#060e04 0%,#152010 55%,#050505 100%)", accent: "#6a9a5a", lines: ["STALKER"] },
+  },
+  {
+    title: "In the Mood for Love", year: 2000, director: "Wong Kar-wai",
+    moods: ["tender","elegiac","languid","nocturnal"],
+    note: "Two people orbit each other's loneliness. Desire expressed entirely through restraint.",
+    summary: "Two neighbours in 1962 Hong Kong discover their spouses are having an affair with each other. Rather than act on their own growing feelings, they spend the film practising what they would say — rehearsing confrontations that never happen, enacting a closeness they deny themselves. Wong shoots it all in slow motion and saturated corridors, making longing feel like a physical atmosphere.",
+    letterboxd: "https://letterboxd.com/film/in-the-mood-for-love/",
+    imdb: "https://www.imdb.com/title/tt0118694/",
+    poster: { bg: "linear-gradient(160deg,#1a0a05 0%,#3a1510 55%,#0a0505 100%)", accent: "#c8602a", lines: ["IN THE MOOD","FOR LOVE"] },
+  },
+  {
+    title: "Blue Velvet", year: 1986, director: "David Lynch",
+    moods: ["dread","dissolute","pastoral","nocturnal"],
+    note: "Suburbia with its skin peeled back. The American dream as waking nightmare.",
+    summary: "A college student finds a severed ear in a field near his small American town and is drawn into a criminal underworld of sadomasochism, kidnapping, and a nightclub singer trapped in a relationship she can't escape. Lynch places the white picket fence and the rot directly beside each other, asking us to decide which is real. Both are. That's the point.",
+    letterboxd: "https://letterboxd.com/film/blue-velvet/",
+    imdb: "https://www.imdb.com/title/tt0090756/",
+    poster: { bg: "linear-gradient(160deg,#000515 0%,#050a25 55%,#050005 100%)", accent: "#3a5fa0", lines: ["BLUE","VELVET"] },
+  },
+  {
+    title: "Lost Highway", year: 1997, director: "David Lynch",
+    moods: ["nocturnal","paranoid","fractured","volatile"],
+    note: "Identity switching in the night. A mystery that refuses to solve itself and is better for it.",
+    summary: "A jazz musician is convicted of his wife's murder, then inexplicably becomes a different man in his prison cell. The new man is released into a world of mechanics, mobsters, and a woman who may or may not be the same woman the first man killed. Lynch uses identity as a möbius strip — the film has no solution and doesn't want one.",
+    letterboxd: "https://letterboxd.com/film/lost-highway/",
+    imdb: "https://www.imdb.com/title/tt0116922/",
+    poster: { bg: "linear-gradient(160deg,#050505 0%,#0a0a0a 55%,#100505 100%)", accent: "#e05000", lines: ["LOST","HIGHWAY"] },
+  },
+  {
+    title: "Persona", year: 1966, director: "Ingmar Bergman",
+    moods: ["fractured","tender","paranoid","glacial"],
+    note: "Two women, one face. The self as something borrowed and never returned.",
+    summary: "An actress stops speaking mid-performance and is sent to a coastal cottage with a chatty nurse to recover. As the silence extends, the women's identities begin to merge — or perhaps collapse — into each other. Bergman makes the film itself seem to break down partway through. One of cinema's most probing investigations of identity, performance, and what it means to take on another person's pain.",
+    letterboxd: "https://letterboxd.com/film/persona/",
+    imdb: "https://www.imdb.com/title/tt0060827/",
+    poster: { bg: "linear-gradient(160deg,#0f0f0f 0%,#1a1a1a 55%,#050505 100%)", accent: "#e8e0d0", lines: ["PERSONA"] },
+  },
+  {
+    title: "The Piano", year: 1993, director: "Jane Campion",
+    moods: ["pastoral","tender","volatile","dread"],
+    note: "Desire in a colonial wilderness. Communication reduced to keys and touch.",
+    summary: "A mute Scottish woman is sent to colonial New Zealand in an arranged marriage, bringing only her piano. When her husband leaves it on the beach, she begins trading piano lessons with a local man — lessons that become something else entirely. Campion's film is about the body as the only honest language, set against a colonial landscape that wants to suppress every kind of wildness.",
+    letterboxd: "https://letterboxd.com/film/the-piano/",
+    imdb: "https://www.imdb.com/title/tt0107822/",
+    poster: { bg: "linear-gradient(160deg,#0a0f06 0%,#1a2510 55%,#050a03 100%)", accent: "#a0b87a", lines: ["THE","PIANO"] },
+  },
+  {
+    title: "Caché", year: 2005, director: "Michael Haneke",
+    moods: ["paranoid","dread","glacial","fractured"],
+    note: "Surveillance tapes, colonial guilt, and the unbearable weight of what we choose not to see.",
+    summary: "A Parisian television host and his wife begin receiving anonymous surveillance tapes of their house, accompanied by childlike drawings. As the source becomes clear, so does the colonial guilt buried in the protagonist's past. Haneke implicates the audience in the act of watching, making us accessories to a bourgeois violence that has no dramatic resolution — only continuation.",
+    letterboxd: "https://letterboxd.com/film/cache/",
+    imdb: "https://www.imdb.com/title/tt0387898/",
+    poster: { bg: "linear-gradient(160deg,#080808 0%,#111111 55%,#050505 100%)", accent: "#888888", lines: ["CACHÉ"] },
+  },
+  {
+    title: "Mouchette", year: 1967, director: "Robert Bresson",
+    moods: ["dread","elegiac","pastoral","glacial"],
+    note: "A girl endures her world without complaint. Grace achieved through suffering without transcendence.",
+    summary: "A young girl in a rural French village endures a brutish father, a dying mother, bullying classmates, and one night of assault in the woods. Bresson shoots it with his characteristic flatness — no swelling music, no reaction shots, no guidance on how to feel. He simply watches her endure. The film's final image is among the most quietly devastating in all of cinema.",
+    letterboxd: "https://letterboxd.com/film/mouchette/",
+    imdb: "https://www.imdb.com/title/tt0061952/",
+    poster: { bg: "linear-gradient(160deg,#0a0810 0%,#181220 55%,#050308 100%)", accent: "#7a6a90", lines: ["MOUCHE","TTE"] },
+  },
+  {
+    title: "Tropical Malady", year: 2004, director: "Apichatpong Weerasethakul",
+    moods: ["pastoral","tender","languid","fevered"],
+    note: "Love story becomes jungle myth. The border between man and spirit quietly dissolves.",
+    summary: "The film splits in two: the first half a tender, unhurried romance between a soldier and a farm boy in rural Thailand; the second the same soldier alone in a jungle, stalked by what may be his lover transformed into a tiger spirit. Apichatpong moves between realism and myth without marking the seam, treating both with the same gentle, unblinking attention.",
+    letterboxd: "https://letterboxd.com/film/tropical-malady/",
+    imdb: "https://www.imdb.com/title/tt0382810/",
+    poster: { bg: "linear-gradient(160deg,#051005 0%,#0f2010 55%,#030803 100%)", accent: "#5aaa5a", lines: ["TROPICAL","MALADY"] },
+  },
+  {
+    title: "The Shout", year: 1978, director: "Jerzy Skolimowski",
+    moods: ["dread","paranoid","pastoral","volatile"],
+    note: "A stranger arrives. A shout that kills. The English countryside harboring ancient terror.",
+    summary: "A mysterious man insinuates himself into a composer's home and claims to have learned an Aboriginal shout — a sound capable of killing anyone who hears it. Skolimowski tells this impossible story through a framing device set in a cricket match at an asylum, lending everything an unreliable, dreamlike quality. The English landscape has rarely felt so hostile.",
+    letterboxd: "https://letterboxd.com/film/the-shout/",
+    imdb: "https://www.imdb.com/title/tt0078352/",
+    poster: { bg: "linear-gradient(160deg,#0f0808 0%,#251510 55%,#050303 100%)", accent: "#c87030", lines: ["THE","SHOUT"] },
+  },
+  {
+    title: "Fat City", year: 1972, director: "John Huston",
+    moods: ["elegiac","dissolute","languid","tender"],
+    note: "Two boxers adrift in the Central Valley. Defeat rendered with total, unsparing affection.",
+    summary: "A washed-up boxer in Stockton, California tries to make a comeback while a young fighter begins his own ascent. Huston films the agricultural Central Valley with a documentary's eye — the labour, the bars, the transient workers — and finds something deeply human in the two men's parallel trajectories toward the same diminished horizon. Kris Kristofferson and Stacy Keach are both extraordinary.",
+    letterboxd: "https://letterboxd.com/film/fat-city/",
+    imdb: "https://www.imdb.com/title/tt0068473/",
+    poster: { bg: "linear-gradient(160deg,#100a05 0%,#201508 55%,#080503 100%)", accent: "#c8a060", lines: ["FAT","CITY"] },
+  },
+
+  {
+    title: "Possession of Joel Delaney", year: 1972, director: "Waris Hussein",
+    moods: ["dread","fevered","volatile","nocturnal"],
+    note: "Class, race, and spiritual invasion in Manhattan. Horror that implicates its protagonist.",
+    summary: "A wealthy Upper East Side woman watches her brother fall under the apparent possession of a Puerto Rican spirit — or the personality of a murdered man. Hussein's film uses horror as a vehicle for something thornier: a critique of white liberal New York's proximity to and ignorance of its neighbours. The horror arrives from outside but the rot is already inside.",
+    letterboxd: "https://letterboxd.com/film/the-possession-of-joel-delaney/",
+    imdb: "https://www.imdb.com/title/tt0069228/",
+    poster: { bg: "linear-gradient(160deg,#0a0505 0%,#1a0808 55%,#050505 100%)", accent: "#cc3300", lines: ["POSSESSION","OF JOEL","DELANEY"] },
+  },
+  {
+    title: "Night Moves", year: 2013, director: "Kelly Reichardt",
+    moods: ["paranoid","dread","glacial","pastoral"],
+    note: "Eco-activists and the aftermath of a single act. Guilt as a long, cold exposure.",
+    summary: "Three environmental activists plan and execute the bombing of a dam in rural Oregon. Reichardt is uninterested in the act itself — she fixates on the weeks before and the months after, on the weight of a decision that can't be undone. The Pacific Northwest landscape is a presence throughout: beautiful, indifferent, bearing quiet witness to people who thought they were fighting for it.",
+    letterboxd: "https://letterboxd.com/film/night-moves-2013/",
+    imdb: "https://www.imdb.com/title/tt2043933/",
+    poster: { bg: "linear-gradient(160deg,#050a0f 0%,#0f1f2a 55%,#030508 100%)", accent: "#4a8a9a", lines: ["NIGHT","MOVES"] },
+  },
+  // ── CLASSIC NOIR ──────────────────────────────────────────────
+  {
+    title: "Double Indemnity", year: 1944, director: "Billy Wilder",
+    moods: ["dissolute","paranoid","nocturnal","volatile"],
+    note: "The blueprint for every bad decision made for the wrong woman. Every frame exhales cigarette smoke and regret.",
+    summary: "An insurance salesman is seduced by a client's wife into helping her murder her husband for the payout. Wilder tells it as a confession — Walter Neff narrating his own destruction into a dictaphone as he bleeds out. Barbara Stanwyck's Phyllis Dietrichson is one of cinema's defining femmes fatales: cold, precise, and ultimately as trapped as the man she destroys.",
+    letterboxd: "https://letterboxd.com/film/double-indemnity/",
+    imdb: "https://www.imdb.com/title/tt0036775/",
+    poster: { bg: "linear-gradient(160deg,#0a0808 0%,#1a1005 55%,#050303 100%)", accent: "#d4b060", lines: ["DOUBLE","INDEM","NITY"] },
+    tag: "noir",
+  },
+  {
+    title: "The Maltese Falcon", year: 1941, director: "John Huston",
+    moods: ["paranoid","nocturnal","dissolute","dread"],
+    note: "Everyone is lying. Bogart's Spade knows this and keeps playing anyway. The object of desire turns out to be nothing.",
+    summary: "Private detective Sam Spade is hired by a woman who turns out to be one of several people hunting a jewelled statuette of a falcon. Huston's debut feature is the platonic form of hard-boiled noir — all double-crosses, competing loyalties, and the discovery that nobody is who they say they are. Bogart's Spade maintains his moral code not out of idealism but because it's the only thing he has left.",
+    letterboxd: "https://letterboxd.com/film/the-maltese-falcon/",
+    imdb: "https://www.imdb.com/title/tt0033870/",
+    poster: { bg: "linear-gradient(160deg,#080808 0%,#101008 55%,#050505 100%)", accent: "#c8a840", lines: ["THE","MALTESE","FALCON"] },
+    tag: "noir",
+  },
+  {
+    title: "Sunset Boulevard", year: 1950, director: "Billy Wilder",
+    moods: ["dissolute","dread","nocturnal","elegiac"],
+    note: "A dead man narrates his own undoing. Hollywood eats its wounded slowly, with good lighting.",
+    summary: "A broke screenwriter stumbles into the decaying mansion of Norma Desmond, a forgotten silent film star who is convinced she is preparing for her comeback. He stays too long. Wilder's film is Hollywood's most savage self-portrait — a story about the violence of obsolescence, the hunger of the forgotten, and the industry's indifference to everyone it has already used up.",
+    letterboxd: "https://letterboxd.com/film/sunset-blvd/",
+    imdb: "https://www.imdb.com/title/tt0043014/",
+    poster: { bg: "linear-gradient(160deg,#0f0808 0%,#201205 55%,#050303 100%)", accent: "#d49040", lines: ["SUNSET","BOULE","VARD"] },
+    tag: "noir",
+  },
+  {
+    title: "Laura", year: 1944, director: "Otto Preminger",
+    moods: ["paranoid","nocturnal","tender","dissolute"],
+    note: "A detective falls for a murder victim's portrait. Obsession and identity blur before she walks back through the door.",
+    summary: "A detective investigating the murder of a beautiful advertising executive finds himself falling in love with her — through her portrait, her diary, the testimony of the men who surrounded her. Then she walks back in. Preminger's film is about the act of constructing a person from others' projections, and what happens when the real woman refuses to match the image.",
+    letterboxd: "https://letterboxd.com/film/laura/",
+    imdb: "https://www.imdb.com/title/tt0037008/",
+    poster: { bg: "linear-gradient(160deg,#100a08 0%,#201510 55%,#080503 100%)", accent: "#c87860", lines: ["LAURA"] },
+    tag: "noir",
+  },
+  {
+    title: "The Third Man", year: 1949, director: "Carol Reed",
+    moods: ["paranoid","nocturnal","elegiac","dread"],
+    note: "Postwar Vienna as a moral ruin. Orson Welles appears and disappears and the zither never lets you forget.",
+    summary: "An American pulp novelist arrives in postwar Vienna to meet a friend and finds he has just been killed. Or has he? Reed's film uses the occupied city — all rubble, shadows, and competing authorities — as the perfect landscape for a story about moral compromise. Orson Welles appears for perhaps fifteen minutes and makes everything before and after feel like prologue.",
+    letterboxd: "https://letterboxd.com/film/the-third-man/",
+    imdb: "https://www.imdb.com/title/tt0041959/",
+    poster: { bg: "linear-gradient(160deg,#050508 0%,#0a0a15 55%,#030305 100%)", accent: "#7878a0", lines: ["THE","THIRD","MAN"] },
+    tag: "noir",
+  },
+  {
+    title: "Out of the Past", year: 1947, director: "Jacques Tourneur",
+    moods: ["elegiac","nocturnal","dissolute","paranoid"],
+    note: "A man tries to bury his history in a small town. The past arrives in a car with its headlights off.",
+    summary: "A former private detective running a gas station in a small California town is found by his past in the form of a mobster who wants him to track down a woman — the same woman the detective once fell for and failed to bring in. Tourneur makes the inevitability of the trap feel like poetry. Robert Mitchum's fatalism here is the model for every noir protagonist who knows he's already lost.",
+    letterboxd: "https://letterboxd.com/film/out-of-the-past/",
+    imdb: "https://www.imdb.com/title/tt0039689/",
+    poster: { bg: "linear-gradient(160deg,#080508 0%,#150a10 55%,#030303 100%)", accent: "#9a7a9a", lines: ["OUT OF","THE PAST"] },
+    tag: "noir",
+  },
+  {
+    title: "The Asphalt Jungle", year: 1950, director: "John Huston",
+    moods: ["volatile","paranoid","nocturnal","elegiac"],
+    note: "A heist assembled from desperate men. Meticulous planning undone by exactly the human flaws it couldn't account for.",
+    summary: "A veteran criminal assembles a crew to rob a jewellery store. Huston is meticulous in the planning and devastating in the unravelling — each man has a fatal weakness and each weakness arrives at exactly the wrong moment. The film essentially invented the modern heist genre, but Huston is more interested in the men than the caper: in what they want to get away to, which is never quite enough.",
+    letterboxd: "https://letterboxd.com/film/the-asphalt-jungle/",
+    imdb: "https://www.imdb.com/title/tt0042208/",
+    poster: { bg: "linear-gradient(160deg,#080808 0%,#121212 55%,#050505 100%)", accent: "#888888", lines: ["THE ASPHALT","JUNGLE"] },
+    tag: "noir",
+  },
+  {
+    title: "Touch of Evil", year: 1958, director: "Orson Welles",
+    moods: ["paranoid","nocturnal","volatile","dread"],
+    note: "Opens with three unbroken minutes of dread and never releases the pressure. Welles plays corruption made flesh.",
+    summary: "A Mexican narcotics officer on honeymoon in a border town crosses paths with a grotesque American detective investigating a bombing. Welles plays the detective — corrupt, brilliant, and beyond redemption — and films the whole thing in a distorted, wide-angle nocturnal style that makes the border town feel like a place where the normal rules have dissolved. The three-minute opening shot remains a benchmark.",
+    letterboxd: "https://letterboxd.com/film/touch-of-evil/",
+    imdb: "https://www.imdb.com/title/tt0052311/",
+    poster: { bg: "linear-gradient(160deg,#0a0505 0%,#1a0808 55%,#050303 100%)", accent: "#d04030", lines: ["TOUCH","OF EVIL"] },
+    tag: "noir",
+  },
+  {
+    title: "In a Lonely Place", year: 1950, director: "Nicholas Ray",
+    moods: ["volatile","tender","dread","nocturnal"],
+    note: "A screenwriter with a short fuse. A woman who believes and then can't. Love as a standoff with no winner.",
+    summary: "A volatile Hollywood screenwriter is suspected of murder and cleared largely through the alibi provided by his neighbour, with whom he begins a relationship. Ray's film is ostensibly a noir but it's really about the impossibility of loving someone whose capacity for violence you can't stop imagining. Bogart strips away his own persona here, and what's underneath is genuinely frightening.",
+    letterboxd: "https://letterboxd.com/film/in-a-lonely-place/",
+    imdb: "https://www.imdb.com/title/tt0042593/",
+    poster: { bg: "linear-gradient(160deg,#080508 0%,#150a0a 55%,#030303 100%)", accent: "#a05060", lines: ["IN A","LONELY","PLACE"] },
+    tag: "noir",
+  },
+  {
+    title: "Chinatown", year: 1974, director: "Roman Polanski",
+    moods: ["paranoid","dread","nocturnal","dissolute"],
+    note: "Power structures so corrupt they can't be beaten, only survived — and barely that. Polanski's bleakest American statement.",
+    summary: "A private detective in 1930s Los Angeles is hired for what seems a routine infidelity case and finds himself pulling at a thread connected to water rights, land fraud, and a family secret of enormous violence. Polanski and screenwriter Robert Towne constructed a mystery where the answers make everything worse. One of American cinema's definitive statements on power, complicity, and the impossibility of justice.",
+    letterboxd: "https://letterboxd.com/film/chinatown/",
+    imdb: "https://www.imdb.com/title/tt0071315/",
+    poster: { bg: "linear-gradient(160deg,#0a0805 0%,#1a1208 55%,#050403 100%)", accent: "#c8903a", lines: ["CHINA","TOWN"] },
+    tag: "noir",
+  },
+
+  // ── FRENCH NEW WAVE ───────────────────────────────────────────
+  {
+    title: "Breathless", year: 1960, director: "Jean-Luc Godard",
+    moods: ["dissolute","nocturnal","volatile","languid"],
+    note: "Jump cuts and stolen cars. Cinema reinventing itself on the streets of Paris.",
+    summary: "A small-time Marseille crook kills a motorcycle cop and hides out in Paris with an American newspaper seller he can't quite hold onto. Godard shot it on the streets with a handheld camera and a borrowed crew, inventing the jump cut not as a mistake but as a statement. Everything that followed in cinema — the restlessness, the genre play, the self-consciousness — begins more or less here.",
+    letterboxd: "https://letterboxd.com/film/breathless/",
+    imdb: "https://www.imdb.com/title/tt0053472/",
+    poster: { bg: "linear-gradient(160deg,#0a0a0f 0%,#151520 55%,#050508 100%)", accent: "#c8c0a0", lines: ["BREATH","LESS"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "The 400 Blows", year: 1959, director: "François Truffaut",
+    moods: ["elegiac","dread","languid","glacial"],
+    note: "Childhood as a series of small failures no adult bothers to notice.",
+    summary: "Twelve-year-old Antoine Doinel drifts between an indifferent school and a cramped Parisian apartment, his small acts of rebellion escalating until the authorities intervene. Truffaut's debut is autobiographical in its marrow — a film about what it costs to be a child with nowhere to put your energy. The final freeze-frame, Antoine's face turning to look at us, is among cinema's most indelible endings.",
+    letterboxd: "https://letterboxd.com/film/the-400-blows/",
+    imdb: "https://www.imdb.com/title/tt0053198/",
+    poster: { bg: "linear-gradient(160deg,#080a0f 0%,#121825 55%,#050508 100%)", accent: "#8898b8", lines: ["THE 400","BLOWS"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "Hiroshima Mon Amour", year: 1959, director: "Alain Resnais",
+    moods: ["elegiac","tender","fractured","languid"],
+    note: "Memory and catastrophe entangled. Two people trying to speak the unspeakable.",
+    summary: "A French actress filming a peace movie in Hiroshima has a brief affair with a Japanese architect. Their conversations over one night and day move between the present and the past — her wartime trauma in Nevers, the bombed city's memory. Resnais and screenwriter Marguerite Duras build a film where love and historical atrocity become genuinely inseparable, each making the other more unbearable.",
+    letterboxd: "https://letterboxd.com/film/hiroshima-mon-amour/",
+    imdb: "https://www.imdb.com/title/tt0052893/",
+    poster: { bg: "linear-gradient(160deg,#0f0808 0%,#1f1010 55%,#080505 100%)", accent: "#c09090", lines: ["HIROSHIMA","MON AMOUR"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "Jules and Jim", year: 1962, director: "François Truffaut",
+    moods: ["tender","elegiac","dissolute","languid"],
+    note: "Three people inventing a way to love each other that the world has no name for.",
+    summary: "Two friends — Jules, an Austrian, and Jim, a Frenchman — meet in Paris before the First World War and fall for the same free-spirited woman, Catherine. Truffaut tells the next two decades of their entwined lives with a narrator's voice and a camera that can't stop moving. The film's mood shifts — joy to melancholy to something irrevocable — with the weightlessness of someone flipping through photographs.",
+    letterboxd: "https://letterboxd.com/film/jules-and-jim/",
+    imdb: "https://www.imdb.com/title/tt0055032/",
+    poster: { bg: "linear-gradient(160deg,#100f08 0%,#201e10 55%,#080805 100%)", accent: "#c8bc80", lines: ["JULES","AND JIM"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "Contempt", year: 1963, director: "Jean-Luc Godard",
+    moods: ["elegiac","dissolute","languid","glacial"],
+    note: "A marriage dying in real time. The Mediterranean has never looked so much like an ending.",
+    summary: "A screenwriter takes a job adapting the Odyssey for a crass American producer; during a long afternoon on Capri, his wife's affection for him silently extinguishes. Godard frames the collapse of a marriage against Fritz Lang's Odyssey and the blinding Italian light, making something that is at once about cinema, about Homer, and about the precise moment love becomes contempt without either party quite knowing when it happened.",
+    letterboxd: "https://letterboxd.com/film/contempt/",
+    imdb: "https://www.imdb.com/title/tt0057345/",
+    poster: { bg: "linear-gradient(160deg,#0f0a05 0%,#201808 55%,#080603 100%)", accent: "#d4a060", lines: ["CONTEMPT"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "Cleo from 5 to 7", year: 1962, director: "Agnès Varda",
+    moods: ["dread","languid","tender","nocturnal"],
+    note: "Two hours of a woman's life, held open like a wound.",
+    summary: "A pop singer waits for the results of a biopsy over the course of two real-time hours in Paris. Varda follows her through cafés, taxis, parks, and chance encounters — watching her move from superstitious dread to something closer to presence. The film is a portrait of a woman learning to see herself as a subject rather than an object, on what may be the last afternoon she gets to do so.",
+    letterboxd: "https://letterboxd.com/film/cleo-from-5-to-7/",
+    imdb: "https://www.imdb.com/title/tt0055852/",
+    poster: { bg: "linear-gradient(160deg,#0a0a10 0%,#141420 55%,#050508 100%)", accent: "#9090c0", lines: ["CLEO","FROM 5","TO 7"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "Shoot the Piano Player", year: 1960, director: "François Truffaut",
+    moods: ["elegiac","nocturnal","dissolute","volatile"],
+    note: "Genre hijacked and dismantled in the same breath. Truffaut playing with loaded guns.",
+    summary: "A shy piano player in a Parisian bar turns out to be a former concert virtuoso hiding from his past. When his brothers drag him into their troubles with gangsters, the film slides between noir, slapstick, and quiet tragedy with a carelessness that is entirely deliberate. Truffaut's second film is looser and stranger than the first — a love letter to American B-movies that understands them better than they understood themselves.",
+    letterboxd: "https://letterboxd.com/film/shoot-the-piano-player/",
+    imdb: "https://www.imdb.com/title/tt0054256/",
+    poster: { bg: "linear-gradient(160deg,#080808 0%,#121212 55%,#050505 100%)", accent: "#a0a0a0", lines: ["SHOOT THE","PIANO","PLAYER"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "Band of Outsiders", year: 1964, director: "Jean-Luc Godard",
+    moods: ["dissolute","languid","tender","nocturnal"],
+    note: "Three people rehearsing a heist like it's a dance they already know ends badly.",
+    summary: "Two young men and a girl they both love plan a robbery of her aunt's house. Godard is uninterested in suspense — he's interested in the three of them dancing in a café, running through the Louvre, sitting in companionable silence while the narrator explains what they're each thinking. The film contains some of cinema's most joyful minutes and some of its saddest. Often both at once.",
+    letterboxd: "https://letterboxd.com/film/band-of-outsiders/",
+    imdb: "https://www.imdb.com/title/tt0057869/",
+    poster: { bg: "linear-gradient(160deg,#050a10 0%,#0a1520 55%,#030508 100%)", accent: "#6090c0", lines: ["BAND OF","OUTSIDERS"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "My Life to Live", year: 1962, director: "Jean-Luc Godard",
+    moods: ["elegiac","fractured","languid","dread"],
+    note: "A woman in twelve tableaux. Godard watching Anna Karina become a kind of saint.",
+    summary: "A young Parisian woman drifts into prostitution after leaving her husband. Godard structures the film as twelve discrete scenes — tableaux — each announced by an intertitle. Anna Karina's face bears it all with a directness that is heartbreaking precisely because it refuses to perform suffering. The film asks what it means to have a self, to sell it, and whether any transaction is truly voluntary.",
+    letterboxd: "https://letterboxd.com/film/my-life-to-live/",
+    imdb: "https://www.imdb.com/title/tt0056374/",
+    poster: { bg: "linear-gradient(160deg,#0a0808 0%,#181010 55%,#050505 100%)", accent: "#c08080", lines: ["MY LIFE","TO LIVE"] },
+    tag: "nouvelle vague",
+  },
+  {
+    title: "The Umbrellas of Cherbourg", year: 1964, director: "Jacques Demy",
+    moods: ["tender","elegiac","languid","fevered"],
+    note: "Every word sung. Ordinary heartbreak made unbearable by colour and melody.",
+    summary: "A young woman and a garage mechanic fall in love; he is called up for the Algerian War; she waits, then doesn't. Demy sets this thoroughly ordinary heartbreak entirely to music — every line of dialogue sung — and films it in saturated candy colours against which the sadness lands all the harder. The film believes in joy completely, which is why it can break your heart without a single false note.",
+    letterboxd: "https://letterboxd.com/film/the-umbrellas-of-cherbourg/",
+    imdb: "https://www.imdb.com/title/tt0058450/",
+    poster: { bg: "linear-gradient(160deg,#0f0510 0%,#1e0a20 55%,#080308 100%)", accent: "#d080d0", lines: ["UMBRELLAS","OF CHER","BOURG"] },
+    tag: "nouvelle vague",
+  },
+
+  // ── ADDITIONS ─────────────────────────────────────────────────
+  {
+    title: "Le Samouraï", year: 1967, director: "Jean-Pierre Melville",
+    moods: ["paranoid","nocturnal","glacial","elegiac"],
+    note: "A hitman as a kind of monk. Paris as a monastery with worse lighting.",
+    summary: "Jef Costello is a contract killer who lives alone in a bare apartment with a caged finch and a wardrobe of identical grey coats. He completes a job, is seen, and becomes hunted by both the police and his employers. Melville strips the crime film to its skeleton — almost no dialogue, no psychology, no explanation — and what remains is pure ritual. Alain Delon has never been more like an object: beautiful, sealed, already gone.",
+    letterboxd: "https://letterboxd.com/film/le-samourai/",
+    imdb: "https://www.imdb.com/title/tt0062229/",
+    poster: { bg: "linear-gradient(160deg,#060810 0%,#0d1220 55%,#030408 100%)", accent: "#7090c0", lines: ["LE","SAMOURAÏ"] },
+    tag: "noir",
+  },
+  {
+    title: "Purple Noon", year: 1960, director: "René Clément",
+    moods: ["dissolute","paranoid","languid","nocturnal"],
+    note: "Ripley under the Italian sun. Desire and murder as the same impulse.",
+    summary: "Tom Ripley is sent to Italy to retrieve a wealthy American playboy and instead kills him, assuming his identity and his life. Clément films it in blazing Mediterranean light — all sailing boats, whitewashed villas, and turquoise water — which makes the cold calculation underneath all the more unsettling. Alain Delon plays Ripley as pure surface: charm with nothing behind it, which turns out to be the most dangerous thing of all.",
+    letterboxd: "https://letterboxd.com/film/purple-noon/",
+    imdb: "https://www.imdb.com/title/tt0054630/",
+    poster: { bg: "linear-gradient(160deg,#080f10 0%,#0f1e20 55%,#030608 100%)", accent: "#50a8b0", lines: ["PURPLE","NOON"] },
+    tag: "noir",
+  },
+  {
+    title: "The Talented Mr. Ripley", year: 1999, director: "Anthony Minghella",
+    moods: ["dissolute","paranoid","languid","dread"],
+    note: "Identity theft as survival instinct. The beautiful life stolen piece by piece.",
+    summary: "Tom Ripley is sent to Italy to bring back a rich man's son and finds himself consumed by the life he encounters — the ease, the beauty, the belonging he has never had. Minghella's adaptation expands Patricia Highsmith's novel into something more openly psychological: a film about class, desire, and the violence of wanting to be someone else. Matt Damon makes Ripley's blankness feel like a wound. The Italian light is gorgeous and absolutely pitiless.",
+    letterboxd: "https://letterboxd.com/film/the-talented-mr-ripley/",
+    imdb: "https://www.imdb.com/title/tt0134119/",
+    poster: { bg: "linear-gradient(160deg,#0a0e10 0%,#141e22 55%,#050809 100%)", accent: "#6898a8", lines: ["THE TALENTED","MR. RIPLEY"] },
+  },
+
+  // ── SPAGHETTI WESTERNS ────────────────────────────────────────
+  {
+    title: "The Good, the Bad and the Ugly", year: 1966, director: "Sergio Leone",
+    moods: ["volatile","elegiac","languid","paranoid"],
+    note: "Three men, one treasure, a war nobody wins. Leone's masterpiece of time and tension.",
+    summary: "Three gunslingers — the stoic, the mercenary, and the vicious — converge on a buried cache of Confederate gold against the backdrop of the American Civil War. Leone stretches every scene to its absolute limit, building suspense through silence, landscape, and Ennio Morricone's score into something close to myth. The final three-way standoff in a sun-blasted cemetery is one of cinema's great set pieces — pure cinema, nothing else.",
+    letterboxd: "https://letterboxd.com/film/the-good-the-bad-and-the-ugly/",
+    imdb: "https://www.imdb.com/title/tt0060196/",
+    poster: { bg: "linear-gradient(160deg,#1a0f00 0%,#3a2005 55%,#0a0800 100%)", accent: "#d4a030", lines: ["THE GOOD","THE BAD","THE UGLY"] },
+    tag: "western",
+  },
+  {
+    title: "Once Upon a Time in the West", year: 1968, director: "Sergio Leone",
+    moods: ["elegiac","languid","pastoral","dread"],
+    note: "The death of the West as opera. Leone's most beautiful and most mournful film.",
+    summary: "A mysterious harmonica-playing stranger, a ruthless hired killer, a newly widowed woman, and a wanted outlaw all converge on a stretch of land that stands between a railroad and its destiny. Leone slows time almost to a standstill, filling the widescreen frame with faces, dust, and Morricone's aching score. The whole film is a funeral for the frontier — stately, devastating, impossible to shake.",
+    letterboxd: "https://letterboxd.com/film/once-upon-a-time-in-the-west/",
+    imdb: "https://www.imdb.com/title/tt0064116/",
+    poster: { bg: "linear-gradient(160deg,#0f0800 0%,#251500 55%,#080500 100%)", accent: "#c89030", lines: ["ONCE UPON","A TIME IN","THE WEST"] },
+    tag: "western",
+  },
+  {
+    title: "For a Few Dollars More", year: 1965, director: "Sergio Leone",
+    moods: ["volatile","paranoid","languid","dissolute"],
+    note: "Two bounty hunters hunting the same man. Leone tightens every screw.",
+    summary: "Two rival bounty killers — the Man with No Name and a mysterious older colonel — reluctantly join forces to bring down a dangerous outlaw and his gang. Leone's second Dollar film is leaner and more psychologically complex than the first, built around the tension between Eastwood's cool pragmatism and Van Cleef's personal vendetta. The pocket watch that ticks through the film becomes one of cinema's great structural devices.",
+    letterboxd: "https://letterboxd.com/film/for-a-few-dollars-more/",
+    imdb: "https://www.imdb.com/title/tt0059578/",
+    poster: { bg: "linear-gradient(160deg,#150a00 0%,#2a1500 55%,#080400 100%)", accent: "#c87820", lines: ["FOR A FEW","DOLLARS","MORE"] },
+    tag: "western",
+  },
+  {
+    title: "A Fistful of Dollars", year: 1964, director: "Sergio Leone",
+    moods: ["volatile","paranoid","languid","nocturnal"],
+    note: "The lone stranger arrives and sets two families against each other. The genre is reborn.",
+    summary: "A wandering gunfighter rides into a border town controlled by two feuding families and plays them against each other for profit. Leone's debut rewrote the rules of the western — stripping it of its American moral certainties, slowing its pace to something almost ritualistic, and putting Clint Eastwood's face at the centre of a world governed entirely by money and violence. Everything that followed owes it a debt.",
+    letterboxd: "https://letterboxd.com/film/a-fistful-of-dollars/",
+    imdb: "https://www.imdb.com/title/tt0058461/",
+    poster: { bg: "linear-gradient(160deg,#1a0a00 0%,#301500 55%,#0a0500 100%)", accent: "#c86020", lines: ["A FISTFUL","OF DOLLARS"] },
+    tag: "western",
+  },
+  {
+    title: "Django", year: 1966, director: "Sergio Corbucci",
+    moods: ["volatile","dread","elegiac","dissolute"],
+    note: "A man drags a coffin through the mud. What's inside it ends everything.",
+    summary: "A lone gunfighter arrives in a border ghost town dragging a mysterious coffin, caught between a sadistic Confederate colonel and a Mexican revolutionary. Corbucci's film is dirtier and more brutal than Leone's — the mud is real, the violence is uglier, the nihilism runs deeper. Franco Nero is magnetic in the title role. The coffin's contents, when finally revealed, are one of the western's great dramatic flourishes.",
+    letterboxd: "https://letterboxd.com/film/django/",
+    imdb: "https://www.imdb.com/title/tt0060315/",
+    poster: { bg: "linear-gradient(160deg,#0a0500 0%,#1a0c00 55%,#050200 100%)", accent: "#a05020", lines: ["DJANGO"] },
+    tag: "western",
+  },
+  {
+    title: "The Great Silence", year: 1968, director: "Sergio Corbucci",
+    moods: ["glacial","dread","elegiac","volatile"],
+    note: "A mute gunfighter in a snow-covered Utah. The darkest western ever made.",
+    summary: "In the frozen mountains of Utah, a mute gunfighter known as Silence is hired to protect outlaws from a ruthless bounty killer named Loco. Corbucci sets his most uncompromising film in deep snow rather than desert dust, and drains the genre of every consolation. The ending — changed at the studio's insistence for some markets, restored to its true form — is one of the most genuinely shocking in western history.",
+    letterboxd: "https://letterboxd.com/film/the-great-silence/",
+    imdb: "https://www.imdb.com/title/tt0063336/",
+    poster: { bg: "linear-gradient(160deg,#080f15 0%,#101e28 55%,#050808 100%)", accent: "#a0b8c8", lines: ["THE GREAT","SILENCE"] },
+    tag: "western",
+  },
+  {
+    title: "Death Rides a Horse", year: 1967, director: "Giulio Petroni",
+    moods: ["volatile","paranoid","elegiac","languid"],
+    note: "A boy who watched his family die. A man who knows why. Revenge across decades.",
+    summary: "A young man who witnessed his family's massacre as a child seeks vengeance as an adult, crossing paths with a recently released outlaw who has his own reasons to hunt the same men. Lee Van Cleef is extraordinary — watchful, dangerous, quietly moral — and the film builds its revenge architecture with real patience. One of the most underrated films in the entire genre.",
+    letterboxd: "https://letterboxd.com/film/death-rides-a-horse/",
+    imdb: "https://www.imdb.com/title/tt0061619/",
+    poster: { bg: "linear-gradient(160deg,#100800 0%,#201000 55%,#080500 100%)", accent: "#b87030", lines: ["DEATH RIDES","A HORSE"] },
+    tag: "western",
+  },
+  {
+    title: "The Big Gundown", year: 1966, director: "Sergio Sollima",
+    moods: ["paranoid","volatile","languid","pastoral"],
+    note: "A lawman hunting an innocent man. The pursuit becomes the education.",
+    summary: "A celebrated Texas lawman is hired by a powerful landowner to track down a Mexican peasant accused of rape and murder across the border. Sollima builds his film as a slow dismantling of its hero's certainties — every time the lawman catches his quarry, something shifts, and the next chase begins on different moral ground. Lee Van Cleef and Tomás Milián have a chemistry unlike anything else in the genre.",
+    letterboxd: "https://letterboxd.com/film/the-big-gundown/",
+    imdb: "https://www.imdb.com/title/tt0060474/",
+    poster: { bg: "linear-gradient(160deg,#0f0a00 0%,#201500 55%,#080600 100%)", accent: "#c89040", lines: ["THE BIG","GUNDOWN"] },
+    tag: "western",
+  },
+];
+
+function getRecommendations(selected) {
+  if (selected.length === 0) return [];
+  return FILMS
+    .map(f => ({ ...f, score: f.moods.filter(m => selected.includes(m)).length }))
+    .filter(f => f.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+}
+
+// Hardcoded TMDB poster paths — no API key required to load images from TMDB CDN
+const POSTERS = {
+  "Mulholland Drive":           "/57IMyLvGSmDXVqSEYRajTRCXMeQ.jpg",
+  "Possession":                 "/lAzpBlUBGCdxvMVsWM3RFpTxiIV.jpg",
+  "Man with a Movie Camera":    "/2ys76gqAZfaLHDXaW4nXiRflVqU.jpg",
+  "Badlands":                   "/ePqTBMpnK4LQME8pWcmH2gCQ3B7.jpg",
+  "The Passenger":              "/c9XE4zhFwDOBXY5h3w12GZqVpXJ.jpg",
+  "Stalker":                    "/3LkBEiV7i2GiMGPZu5F49V4FPoE.jpg",
+  "In the Mood for Love":       "/173spfPAMBZvRxaqIg8sHFr4H9Q.jpg",
+  "Blue Velvet":                "/oZ3F8lmzRNv9A3FgQmhrbujxlHk.jpg",
+  "Lost Highway":               "/kAo7rlV4FdePg2kTqQ0FZJM4nLT.jpg",
+  "Persona":                    "/pWAGSHx96HJnGT5wAUKAJjIJyHf.jpg",
+  "The Piano":                  "/7bqcMMSMU2GHsWWxjZ0PCJM7Umt.jpg",
+  "Caché":                      "/rBv3C9dIVhDOyMlEQlNcg9kQhpC.jpg",
+  "Mouchette":                  "/vKuAJYVFm8UFSMtFQilrjhFsxhD.jpg",
+  "Tropical Malady":            "/kXcNnpnqaSqH0LFj8yTEEXbJQJW.jpg",
+  "The Shout":                  "/sOolO1qe7mUoBuAcNqVMQQfJO9t.jpg",
+  "Fat City":                   "/gxVAGXBmDPZ2P15dBSHDCcMjQJR.jpg",
+  "Possession of Joel Delaney": "/6wQSHVTfCJaRuSnx2pHiKEGgUjN.jpg",
+  "Night Moves":                "/3MXThbkfbEjRqF5ldnvmN5WNq0N.jpg",
+  "Double Indemnity":           "/pqRpFSvmRrKos9AuVOLKjRR9Vl9.jpg",
+  "The Maltese Falcon":         "/kFgTjBWSR7mVbTjHBB3fhMdPkMo.jpg",
+  "Sunset Boulevard":           "/pGPzE9hXRRCYgbmJbgcqxP7fHE6.jpg",
+  "Laura":                      "/lVrY9SiXnHiMvJPDgPbFXEiKTas.jpg",
+  "The Third Man":              "/ooqVBLGBe9WgT3xjpYqEyIHJGAD.jpg",
+  "Out of the Past":            "/e3KvTMWCUf2mHNvNy8OKnCH0rZ7.jpg",
+  "The Asphalt Jungle":         "/pHKB14CRZfn7pQdwL3r2rWGvEDJ.jpg",
+  "Touch of Evil":              "/dE9nNnPg3L5H7SNXWM7HqN64yNb.jpg",
+  "In a Lonely Place":          "/b0R1N8xRkDEtFtNNbrGxHZ6VL4O.jpg",
+  "Chinatown":                  "/gUfnLQcT9PoiiBOQjVRSVFCH8S0.jpg",
+  "Breathless":                 "/pBzjMSH32P1etKqGkiWBrlJiJVX.jpg",
+  "The 400 Blows":              "/uXDGTXfRO3PqaFdGKjOXAHxCLyx.jpg",
+  "Hiroshima Mon Amour":        "/vfIsxCxIhKgUxiGdXQZLIDNJKdI.jpg",
+  "Jules and Jim":              "/qA5kPYZA7FkVvqcEfJRoOy4tTON.jpg",
+  "Contempt":                   "/yMxXnMXqMgEHdBdPNuLWlGNkbGW.jpg",
+  "Cleo from 5 to 7":          "/4N7XVTM7JJpQf4mBIPvEbaqNWRf.jpg",
+  "Shoot the Piano Player":     "/vZ6oCNPyWwFqfMkJo2KqB0sDXrM.jpg",
+  "Band of Outsiders":          "/7y2CPFxjhcjBOmaqPMWnfkOVGGP.jpg",
+  "My Life to Live":            "/mQBzGjMOqxSpDMKwTQ7kUzKtSCA.jpg",
+  "The Umbrellas of Cherbourg": "/fToFzMbAMb5GHGqUV3r5M3ggJqv.jpg",
+  "Le Samouraï":                "/lnLKgJtQP7F7SBJNK6wIUJhpWZg.jpg",
+  "Purple Noon":                "/fKThTep7vZV6lNHmWqEqXmNF8TX.jpg",
+  "The Talented Mr. Ripley":    "/rBv3C9dIVhDOyMlEQlNcg9kQhpC.jpg",
+  "The Good, the Bad and the Ugly": "/bX2CZFtBWHHbGBqIqNsJFb9TCQQ.jpg",
+  "Once Upon a Time in the West":  "/qbBtQPKJEnlMbGP3OFMwGGHpIGP.jpg",
+  "For a Few Dollars More":        "/9JqMMLpjkrU9BePtlx8pBWuYkGl.jpg",
+  "A Fistful of Dollars":          "/v9nGSRx5lFnWRMtOkOoGDLusp10.jpg",
+  "Django":                        "/9p3GTMQcGHXGOjkZBJVqxRxLf0R.jpg",
+  "The Great Silence":             "/9gAuHKQM3rNvIaQbdxqkLQfQTTc.jpg",
+  "Death Rides a Horse":           "/7ZwWHfxJpPRbSVvELlhPHv2Jmw2.jpg",
+  "The Big Gundown":               "/ygDNqzm3hAVvCEiLgYGWbNGCVEX.jpg",
+};
+
+const TMDB_IMG = (path, size = "w185") =>
+  `https://image.tmdb.org/t/p/${size}${path}`;
+
+function CssPoster({ poster, year, large = false }) {
+  return (
+    <div style={{
+      width: "100%", height: "100%",
+      background: poster.bg,
+      position: "relative",
+      overflow: "hidden",
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "space-between",
+      padding: large ? "16px 14px 12px" : "8px 6px 6px",
+    }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: large ? "3px" : "2px", background: poster.accent, opacity: 0.85 }} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: large ? 3 : 1 }}>
+        {poster.lines.map((line, i) => (
+          <div key={i} style={{
+            fontFamily: "'DM Mono', monospace",
+            fontSize: large ? (poster.lines.length > 2 ? "13px" : "16px") : (poster.lines.length > 2 ? "6.5px" : "7.5px"),
+            fontWeight: 400,
+            letterSpacing: "0.08em",
+            color: poster.accent,
+            lineHeight: 1.2,
+            opacity: 0.9,
+            textTransform: "uppercase",
+          }}>{line}</div>
+        ))}
+      </div>
+      <div style={{ fontFamily: "'DM Mono', monospace", fontSize: large ? "10px" : "6px", color: "rgba(255,255,255,0.2)", letterSpacing: "0.1em" }}>{year}</div>
+      <div style={{ position: "absolute", bottom: 0, right: 0, width: large ? "50px" : "30px", height: large ? "50px" : "30px", borderTop: `1px solid ${poster.accent}`, borderLeft: `1px solid ${poster.accent}`, opacity: 0.15 }} />
+    </div>
+  );
+}
+
+// Smart poster: uses hardcoded TMDB CDN path, falls back to CSS poster
+function SmartPoster({ film, large = false }) {
+  const path = POSTERS[film.title];
+  const [failed, setFailed] = useState(false);
+
+  if (!path || failed) {
+    return <CssPoster poster={film.poster} year={film.year} large={large} />;
+  }
+
+  return (
+    <img
+      src={TMDB_IMG(path, large ? "w342" : "w185")}
+      alt={film.title}
+      onError={() => setFailed(true)}
+      style={{
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        objectPosition: "center top",
+        display: "block",
+      }}
+    />
+  );
+}
+
+const style = `
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #080808; color: #e8e0d0; font-family: 'DM Mono', monospace; }
+
+  .grain-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1000; opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-repeat: repeat; background-size: 128px;
+  }
+
+  .page-enter { animation: pageIn 0.5s cubic-bezier(0.22,1,0.36,1) both; }
+  .page-exit  { animation: pageOut 0.3s ease-in both; pointer-events: none; }
+
+  @keyframes pageIn  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pageOut { from { opacity:1; transform:translateY(0); }    to { opacity:0; transform:translateY(-8px); } }
+
+  /* Tighter inner padding */
+  .inner { max-width: 1100px; margin: 0 auto; padding: 36px 24px 80px; }
+
+  /* Masthead bar — editorial top rule */
+  .masthead-bar {
+    border-top: 3px solid #c8a060;
+    padding-top: 18px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .site-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #d0c8b8;
+  }
+
+  .site-issue {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #555;
+  }
+
+  .headline { font-family: 'Cormorant Garamond', serif; font-size: clamp(40px,6vw,72px); font-weight: 300; line-height: 1.0; letter-spacing: -0.02em; color: #f0ece4; }
+  .headline em { font-style: italic; color: #c8a060; }
+  .subhead { font-size: 10px; color: #888; letter-spacing: 0.18em; text-transform: uppercase; margin-top: 14px; }
+  .divider { width: 32px; height: 2px; background: #c8a060; margin: 20px 0; opacity: 0.4; }
+  .instruction { font-size: 10px; color: #888; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 20px; }
+  .instruction span { color: #c8a060; }
+
+  /* TILES — tighter grid */
+  .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 1px; margin-bottom: 32px; background: #111; border: 1px solid #111; }
+  .tile { position: relative; aspect-ratio: 4/3; overflow: hidden; transition: transform 0.2s ease; }
+  .tile:hover { transform: scale(1.02); z-index: 2; }
+  .tile-bg { position: absolute; inset: 0; }
+  .tile-unselected .tile-bg { filter: brightness(0.4) saturate(0.2); }
+  .tile:hover .tile-bg { filter: brightness(0.75) saturate(0.65) !important; }
+  .tile-selected:hover .tile-bg { filter: none !important; }
+  .tile-border { position: absolute; inset: 0; border: 1px solid transparent; transition: border-color 0.2s ease; pointer-events: none; }
+  .tile-selected .tile-border { border-color: rgba(255,255,255,0.25); }
+  .tile-content { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 65%); }
+  .tile-label { font-family: 'Cormorant Garamond', serif; font-size: 17px; font-weight: 400; letter-spacing: 0.03em; color: #f0ece4; line-height: 1; margin-bottom: 3px; }
+  .tile-sub { font-size: 8px; color: rgba(210,195,175,0.65); letter-spacing: 0.04em; line-height: 1.4; }
+  .tile-check { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%; background: rgba(200,160,60,0.95); display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(0.5); transition: all 0.2s ease; }
+  .tile-selected .tile-check { opacity: 1; transform: scale(1); }
+  .tile-check::after { content:''; width:5px; height:3px; border-left:1.5px solid #fff; border-bottom:1.5px solid #fff; transform:rotate(-45deg) translate(0.5px,-0.5px); }
+
+  /* DISCOVER */
+  .discover-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+  .discover-btn { display: inline-flex; align-items: center; gap: 12px; background: none; border: 1px solid #4a3820; color: #c8a060; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; padding: 12px 24px; cursor: pointer; transition: all 0.25s ease; position: relative; overflow: hidden; }
+  .discover-btn::before { content:''; position:absolute; inset:0; background: linear-gradient(90deg,transparent,rgba(200,160,96,0.06),transparent); transform: translateX(-100%); transition: transform 0.4s ease; }
+  .discover-btn:hover::before { transform: translateX(100%); }
+  .discover-btn:hover { border-color: #7a6030; color: #e8c080; background: rgba(200,160,60,0.04); }
+  .discover-btn:disabled { opacity: 0.2; cursor: not-allowed; border-color: #222; color: #444; }
+  .discover-btn:disabled::before { display: none; }
+  .discover-arrow { font-size: 14px; transition: transform 0.2s ease; }
+  .discover-btn:hover .discover-arrow { transform: translateX(4px); }
+  .mood-chip { font-size: 8px; letter-spacing: 0.15em; text-transform: uppercase; color: #c8a060; border: 1px solid #3a2a14; padding: 3px 8px; background: rgba(200,160,60,0.05); }
+
+  /* NAV */
+  .top-nav { display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; margin-bottom: 32px; border-bottom: 1px solid #1a1a1a; }
+  .back-btn { display: inline-flex; align-items: center; gap: 8px; background: none; border: none; color: #888; font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; padding: 0; transition: color 0.2s ease; }
+  .back-btn:hover { color: #c8a060; }
+  .back-arrow { font-size: 12px; transition: transform 0.2s ease; }
+  .back-btn:hover .back-arrow { transform: translateX(-3px); }
+  .nav-site-name { font-family: 'Cormorant Garamond', serif; font-size: 12px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: #444; }
+
+  /* RESULTS */
+  .results-eyebrow { font-size: 9px; letter-spacing: 0.25em; text-transform: uppercase; color: #c8a060; margin-bottom: 10px; }
+  .results-headline { font-family: 'Cormorant Garamond', serif; font-size: clamp(32px,5vw,58px); font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; color: #f0ece4; margin-bottom: 14px; }
+  .results-headline em { font-style: italic; color: #c8a060; }
+  .results-mood-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid #161616; }
+  .results-mood-tag { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; padding: 3px 9px; border: 1px solid #2a2218; color: #888; }
+
+  /* FILM LIST */
+  .film-list { display: flex; flex-direction: column; }
+
+  .film-card {
+    display: grid;
+    grid-template-columns: 36px 60px 1fr auto;
+    gap: 0 16px;
+    align-items: start;
+    padding: 18px 8px;
+    border-bottom: 1px solid #111;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    animation: filmIn 0.5s ease both;
+  }
+  .film-card:hover { background: rgba(200,160,60,0.03); }
+  .film-card:hover .film-title { color: #fff; }
+
+  @keyframes filmIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+
+  .film-number { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: #252525; line-height: 1; user-select: none; padding-top: 4px; }
+
+  .film-poster-wrap { width: 60px; height: 90px; flex-shrink: 0; overflow: hidden; border: 1px solid #202020; transition: border-color 0.2s ease; }
+  .film-card:hover .film-poster-wrap { border-color: #444; }
+
+  .film-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .film-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; color: #e8e0d0; letter-spacing: -0.01em; line-height: 1.1; transition: color 0.2s ease; }
+  .noir-badge { font-size: 7px; letter-spacing: 0.2em; text-transform: uppercase; padding: 2px 5px; font-family: 'DM Mono', monospace; white-space: nowrap; flex-shrink: 0; border: 1px solid; }
+  .badge-noir { color: #a08040; border-color: #4a3010; }
+  .badge-nv   { color: #5a9a80; border-color: #1a4a38; }
+  .badge-western { color: #a06040; border-color: #4a2810; }
+  .film-meta { font-size: 9px; color: #777; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 8px; }
+  .film-note { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-style: italic; color: #9a8a70; line-height: 1.55; max-width: 520px; }
+
+  .film-tap-hint { font-size: 8px; color: #444; letter-spacing: 0.15em; text-transform: uppercase; margin-top: 8px; transition: color 0.2s ease; }
+  .film-card:hover .film-tap-hint { color: #c8a060; }
+
+  .film-scores {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    padding-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .score-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+
+  .score-pill-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 7px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    opacity: 0.5;
+  }
+
+  .score-pill-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .score-imdb  .score-pill-label { color: #c8a820; }
+  .score-imdb  .score-pill-value { color: #c8a820; }
+  .score-lb    .score-pill-value { color: #c8a060; }
+
+  .score-rule { width: 16px; height: 1px; background: #222; margin: 1px 0; }
+
+  /* DETAIL SCORES */
+  .detail-scores { display: flex; gap: 24px; margin-bottom: 28px; align-items: flex-end; }
+  .detail-score-block { display: flex; flex-direction: column; gap: 3px; }
+  .detail-score-src { font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 0.22em; text-transform: uppercase; color: #666; }
+  .detail-score-num { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+  .detail-score-num.imdb-col { color: #c8a820; }
+  .detail-score-num.lb-col   { color: #c89050; }
+  .detail-score-sub { font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 0.1em; color: #444; }
+
+  .results-footer { margin-top: 40px; padding-top: 24px; border-top: 1px solid #111; display: flex; align-items: center; justify-content: space-between; }
+  .results-count { font-size: 9px; color: #666; letter-spacing: 0.15em; text-transform: uppercase; }
+  .back-btn-footer { display: inline-flex; align-items: center; gap: 8px; background: none; border: 1px solid #1e1e1e; color: #666; font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; padding: 9px 18px; cursor: pointer; transition: all 0.2s ease; }
+  .back-btn-footer:hover { border-color: #4a3820; color: #c8a060; }
+
+  /* FILM DETAIL */
+  .detail-layout { display: grid; grid-template-columns: 160px 1fr; gap: 36px; align-items: start; margin-bottom: 36px; }
+  @media (max-width: 600px) { .detail-layout { grid-template-columns: 1fr; } }
+
+  .detail-poster-wrap { width: 160px; height: 240px; border: 1px solid #222; flex-shrink: 0; }
+
+  .detail-eyebrow { font-size: 9px; letter-spacing: 0.25em; text-transform: uppercase; color: #c8a060; margin-bottom: 10px; }
+
+  .detail-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(28px,4.5vw,54px); font-weight: 300; line-height: 1.0; letter-spacing: -0.02em; color: #f0ece4; margin-bottom: 10px; }
+
+  .detail-meta { font-size: 9px; color: #888; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .detail-mood-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 24px; }
+  .detail-mood-tag { font-size: 8px; letter-spacing: 0.15em; text-transform: uppercase; padding: 3px 7px; border: 1px solid #1e1a12; color: #888; }
+
+  .detail-divider { width: 24px; height: 2px; background: #c8a060; margin-bottom: 24px; opacity: 0.5; }
+
+  .detail-note { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-style: italic; color: #f0ebe0; line-height: 1.6; margin-bottom: 20px; border-left: 2px solid #4a3a18; padding-left: 18px; }
+
+  .detail-summary { font-family: 'Cormorant Garamond', serif; font-size: 17px; color: #d0c8b8; line-height: 1.85; margin-bottom: 32px; }
+
+  .ext-link {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: none; font-family: 'DM Mono', monospace; font-size: 9px;
+    letter-spacing: 0.22em; text-transform: uppercase; padding: 11px 20px;
+    cursor: pointer; text-decoration: none; transition: all 0.25s ease;
+    position: relative; overflow: hidden; border: 1px solid;
+  }
+  .ext-link::before { content:''; position:absolute; inset:0; background: linear-gradient(90deg,transparent,rgba(255,255,255,0.03),transparent); transform: translateX(-100%); transition: transform 0.4s ease; }
+  .ext-link:hover::before { transform: translateX(100%); }
+
+  .letterboxd-link { border-color: #2a2218; color: #c8a060; }
+  .letterboxd-link:hover { border-color: #6a5020; color: #e8c070; }
+
+  .imdb-link { border-color: #2a2510; color: #b09020; }
+  .imdb-link:hover { border-color: #7a6010; color: #f5c518; }
+  .lb-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .empty-state { padding: 60px 0; }
+  .empty-text { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 300; font-style: italic; color: #444; }
+`;
+
+function DiscoveryPage({ selected, onToggle, onDiscover, exiting }) {
+  const MAX = 3;
+  const selectedMoods = MOODS.filter(m => selected.includes(m.id));
+  return (
+    <div className={exiting ? "page-exit" : "page-enter"}>
+      <div className="inner">
+        <header style={{ marginBottom: 32 }}>
+          <div className="masthead-bar">
+            <div className="site-name">Stimmung · Film</div>
+            <div className="site-issue">No. 001 · Curated Cinema</div>
+          </div>
+          <h1 className="headline">How does<br /><em>tonight</em><br />feel?</h1>
+          <div className="divider" />
+          <div className="subhead">Mood-based film discovery · curated, not algorithmic</div>
+        </header>
+        <div className="instruction">Select up to <span>3 moods</span> — {selected.length} / {MAX} chosen</div>
+        <div className="tile-grid">
+          {MOODS.map(mood => {
+            const isSelected = selected.includes(mood.id);
+            const isDisabled = !isSelected && selected.length >= MAX;
+            return (
+              <div key={mood.id} className={`tile ${isSelected ? "tile-selected" : "tile-unselected"}`} onClick={() => !isDisabled && onToggle(mood.id)} style={{ cursor: isDisabled ? "not-allowed" : "pointer" }}>
+                <div className="tile-bg" style={{ background: mood.gradient }} />
+                <div className="tile-border" style={isSelected ? { borderColor: mood.accent + "55" } : {}} />
+                <div className="tile-content">
+                  <div className="tile-label" style={isSelected ? { color: "#f0e8d8" } : {}}>{mood.label}</div>
+                  <div className="tile-sub">{mood.sub}</div>
+                </div>
+                <div className="tile-check" />
+              </div>
+            );
+          })}
+        </div>
+        <div className="discover-row">
+          <button className="discover-btn" onClick={onDiscover} disabled={selected.length === 0}>
+            Discover films <span className="discover-arrow">→</span>
+          </button>
+          {selectedMoods.length > 0 && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {selectedMoods.map(m => <span key={m.id} className="mood-chip">{m.label}</span>)}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ResultsPage({ selected, onBack, onSelectFilm, exiting }) {
+  const recs = getRecommendations(selected);
+  const selectedMoods = MOODS.filter(m => selected.includes(m.id));
+  const moodLabel = selectedMoods.length === 1 ? selectedMoods[0].label
+    : selectedMoods.length === 2 ? `${selectedMoods[0].label} & ${selectedMoods[1].label}`
+    : selectedMoods.map(m => m.label).join(", ");
+
+  return (
+    <div className={exiting ? "page-exit" : "page-enter"}>
+      <div className="inner">
+        <nav className="top-nav">
+          <button className="back-btn" onClick={onBack}><span className="back-arrow">←</span> Back to moods</button>
+          <div className="nav-site-name">Stimmung · Film</div>
+        </nav>
+        <div className="results-eyebrow">Films for your mood</div>
+        <h2 className="results-headline"><em>{moodLabel}</em></h2>
+        <div className="results-mood-bar">
+          {selectedMoods.map(m => <span key={m.id} className="results-mood-tag">{m.label} — {m.sub}</span>)}
+        </div>
+        {recs.length === 0 ? (
+          <div className="empty-state"><div className="empty-text">No films map to this combination yet.</div></div>
+        ) : (
+          <>
+            <div className="film-list">
+              {recs.map((film, i) => (
+                <div className="film-card" key={film.title} style={{ animationDelay: `${i * 0.08}s` }} onClick={() => onSelectFilm(film)}>
+                  <div className="film-number">0{i + 1}</div>
+                  <div className="film-poster-wrap">
+                    <SmartPoster film={film} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="film-title-row">
+                      <div className="film-title">{film.title}</div>
+                      {film.tag === "noir" && <span className="noir-badge badge-noir">Noir</span>}
+                      {film.tag === "nouvelle vague" && <span className="noir-badge badge-nv">Nouvelle Vague</span>}
+                      {film.tag === "western" && <span className="noir-badge badge-western">Western</span>}
+                    </div>
+                    <div className="film-meta">{film.year} · {film.director}</div>
+                    <div className="film-note">{film.note}</div>
+                    <div className="film-tap-hint">View details →</div>
+                  </div>
+                  {(() => {
+                    const s = SCORES[film.title];
+                    return s ? (
+                      <div className="film-scores">
+                        <div className="score-pill score-imdb">
+                          <div className="score-pill-label">IMDb</div>
+                          <div className="score-pill-value">{s.imdb}</div>
+                        </div>
+                        <div className="score-rule" />
+                        <div className="score-pill score-lb">
+                          <div className="score-pill-label" style={{ color: "#c8a060" }}>LB</div>
+                          <div className="score-pill-value" style={{ color: "#c8a060" }}>{s.lb}</div>
+                        </div>
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+              ))}
+            </div>
+            <div className="results-footer">
+              <div className="results-count">{recs.length} film{recs.length !== 1 ? "s" : ""} matched</div>
+              <button className="back-btn-footer" onClick={onBack}>← Change moods</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FilmDetailPage({ film, onBack, exiting }) {
+  const filmMoods = MOODS.filter(m => film.moods.includes(m.id));
+  return (
+    <div className={exiting ? "page-exit" : "page-enter"}>
+      <div className="inner">
+        <nav className="top-nav">
+          <button className="back-btn" onClick={onBack}><span className="back-arrow">←</span> Back to results</button>
+          <div className="nav-site-name">Stimmung · Film</div>
+        </nav>
+
+        <div className="detail-layout">
+          <div className="detail-poster-wrap">
+            <SmartPoster film={film} large />
+          </div>
+          <div>
+            <div className="detail-eyebrow">{film.year} · directed by</div>
+            <h2 className="detail-title">{film.title}</h2>
+            <div className="detail-meta">
+              <span>{film.director}</span>
+              {film.tag === "noir" && <span className="noir-badge badge-noir">Noir</span>}
+              {film.tag === "nouvelle vague" && <span className="noir-badge badge-nv">Nouvelle Vague</span>}
+              {film.tag === "western" && <span className="noir-badge badge-western">Western</span>}
+            </div>
+            <div className="detail-mood-tags">
+              {filmMoods.map(m => <span key={m.id} className="detail-mood-tag" style={{ borderColor: m.accent + "30", color: m.accent + "cc" }}>{m.label}</span>)}
+            </div>
+          </div>
+        </div>
+
+        <div className="detail-divider" />
+
+        {(() => {
+          const s = SCORES[film.title];
+          return s ? (
+            <div className="detail-scores">
+              <div className="detail-score-block">
+                <div className="detail-score-src">IMDb</div>
+                <div className="detail-score-num imdb-col">{s.imdb}</div>
+                <div className="detail-score-sub">/ 10</div>
+              </div>
+              <div style={{ width: 1, background: "#1a1a1a", alignSelf: "stretch" }} />
+              <div className="detail-score-block">
+                <div className="detail-score-src">Letterboxd</div>
+                <div className="detail-score-num lb-col">{s.lb}</div>
+                <div className="detail-score-sub">/ 5</div>
+              </div>
+            </div>
+          ) : null;
+        })()}
+        <p className="detail-note">"{film.note}"</p>
+        <p className="detail-summary">{film.summary}</p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <a className="ext-link letterboxd-link" href={film.letterboxd} target="_blank" rel="noopener noreferrer">
+            <span className="lb-dot" style={{ background: "#c8a060" }} />
+            View on Letterboxd
+            <span style={{ fontSize: 12 }}>↗</span>
+          </a>
+          <a className="ext-link imdb-link" href={film.imdb} target="_blank" rel="noopener noreferrer">
+            <span className="lb-dot" style={{ background: "#f5c518" }} />
+            View on IMDb
+            <span style={{ fontSize: 12 }}>↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [selected, setSelected] = useState([]);
+  const [view, setView] = useState("discovery");
+  const [selectedFilm, setSelectedFilm] = useState(null);
+  const [exiting, setExiting] = useState(false);
+
+  function toggle(id) {
+    if (selected.includes(id)) setSelected(s => s.filter(x => x !== id));
+    else if (selected.length < 3) setSelected(s => [...s, id]);
+  }
+
+  function navigate(to, film = null) {
+    setExiting(true);
+    setTimeout(() => {
+      if (film) setSelectedFilm(film);
+      setView(to);
+      setExiting(false);
+      window.scrollTo({ top: 0 });
+    }, 300);
+  }
+
+  return (
+    <>
+      <style>{style}</style>
+      <div className="grain-overlay" />
+      {view === "discovery" && (
+        <DiscoveryPage selected={selected} onToggle={toggle} onDiscover={() => navigate("results")} exiting={exiting} />
+      )}
+      {view === "results" && (
+        <ResultsPage selected={selected} onBack={() => navigate("discovery")} onSelectFilm={(film) => navigate("detail", film)} exiting={exiting} />
+      )}
+      {view === "detail" && selectedFilm && (
+        <FilmDetailPage film={selectedFilm} onBack={() => navigate("results")} exiting={exiting} />
+      )}
+    </>
+  );
+}
+
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+  </script>
+</body>
+</html>
